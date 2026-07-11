@@ -1,0 +1,54 @@
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### OS ###
+.DS_Store
+Thumbs.db
+
+### Claude Code (local-only settings, not for sharing) ###
+.claude/settings.local.json
+
+### ddokddok ###
+# 업로드된 산출물 원본 + Chroma 벡터 DB. 실명·사업 정보가 포함된 실제 공공 SI 문서가
+# 여기 쌓이므로 절대 커밋하면 안 됨.
+data/
+
+# 환경변수/시크릿 (ANTHROPIC_API_KEY, EMBED_API_KEY 등을 로컬에서 넘길 때 쓰는 파일)
+.env
+.env.*
+!.env.example
+
+# 로그
+*.log
+logs/

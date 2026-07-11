@@ -1,0 +1,95 @@
+spring:
+  application:
+    name: ddokddok
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ddokddok
+    username: ${DB_USERNAME:ddokddok}
+    password: ${DB_PASSWORD:ddokddok}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  thymeleaf:
+    cache: false
+
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 200MB
+
+server:
+  port: 8080
+
+# ── 똑똑(ddokddok) 도메인 설정 ─────────────────────────────
+ddokddok:
+  upload:
+    dir: ./data/uploads
+  indexing:
+    chunk-size: 800
+  # 산출물 ID 스캔용 정규식. 설정만 추가하면 새 ID 체계도 인식한다 (코드 수정 불필요).
+  id-patterns:
+    - name: REQ
+      label: 요구사항
+      regex: "REQ-\\d+"
+    - name: SCR
+      label: 화면
+      regex: "SCR-\\d+"
+    - name: TBL
+      label: 테이블
+      regex: "TBL-\\d+"
+    - name: IF
+      label: 인터페이스
+      regex: "IF-\\d+"
+    - name: TC
+      label: 테스트케이스
+      regex: "TC-\\d+"
+    - name: SFR
+      label: 소프트웨어 요구사항
+      regex: "SFR-\\d+"
+  # 감리 규칙이 "요구사항", "화면"처럼 취급할 ID 타입 목록. 프로젝트마다 REQ 대신
+  # SFR 같은 다른 이름을 쓸 수 있으므로 "REQ"를 코드에 하드코딩하지 않고 여기서 설정한다.
+  audit:
+    requirement-id-types: [REQ, SFR]
+    screen-id-types: [SCR]
+    table-id-types: [TBL]
+    interface-id-types: [IF]
+    test-case-id-types: [TC]
+
+# ── 벡터 스토어 (Chroma, v2 API 기준) ───────────────────────
+chroma:
+  endpoint: http://localhost:8000
+  collection-prefix: ddokddok
+  # tenant/database를 비워두면 Chroma 기본값(default_tenant/default_database)을 쓴다.
+  tenant:
+  database:
+
+# ── LLM 어댑터: 기본은 로컬(Ollama). 설정 하나로 외부 전환 가능 ─
+llm:
+  provider: ollama          # ollama(기본, 로컬) | claude(개발용 외부)
+  ollama:
+    endpoint: http://localhost:11434
+    model: exaone3.5:2.4b
+  claude:
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: claude-sonnet-4-6
+
+# ── 임베딩 어댑터: 기본은 로컬(bge-m3 FastAPI 서버) ───────────
+embedding:
+  provider: local            # local(기본, 로컬) | external(개발용 외부)
+  local:
+    model: bge-m3
+    endpoint: http://localhost:8001
+  external:
+    endpoint: https://api.openai.com/v1/embeddings
+    model: text-embedding-3-small
+    api-key: ${EMBED_API_KEY:}

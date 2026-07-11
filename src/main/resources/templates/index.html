@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>똑똑</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  :root {
+    --krds-blue: #246beb;
+    --krds-blue-dark: #1a56c4;
+    --bg: #f6f8fa;
+    --rail-bg: #16233a;
+    --rail-bg-hover: #1f2f4d;
+    --rail-bg-active: #24365a;
+    --rail-text: #d3dbe8;
+    --rail-text-dim: #8592ab;
+    --border: #dde3ea;
+    --text: #1c2530;
+    --muted: #6b7684;
+    --card-bg: #ffffff;
+    --danger: #d64545;
+    --success: #1a8a4a;
+    --warning: #b8860b;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+    background: var(--bg); color: var(--text); overflow: hidden;
+  }
+  button { font-family: inherit; cursor: pointer; }
+  input, select, textarea { font-family: inherit; }
+
+  .app { display: flex; height: 100vh; width: 100vw; }
+
+  /* ── 왼쪽 레일 ─────────────────────────────────────── */
+  .rail {
+    width: 288px; min-width: 288px; background: var(--rail-bg); color: var(--rail-text);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .rail-header { padding: 18px 18px 12px; }
+  .rail-logo { font-size: 18px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 6px; }
+  .rail-tagline { font-size: 11px; color: var(--rail-text-dim); margin-top: 2px; }
+
+  .rail-project { padding: 0 14px 12px; display: flex; gap: 6px; }
+  .rail-project select {
+    flex: 1; min-width: 0; background: var(--rail-bg-hover); color: #fff; border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 6px; padding: 7px 8px; font-size: 13px;
+  }
+  .rail-icon-btn {
+    background: var(--rail-bg-hover); color: #fff; border: 1px solid rgba(255,255,255,0.12); border-radius: 6px;
+    width: 30px; font-size: 15px; line-height: 1;
+  }
+  .rail-icon-btn:hover { background: var(--krds-blue); }
+
+  .rail-org { flex: 1; overflow-y: auto; padding: 4px 10px; }
+  .org-team + .org-team { margin-top: 2px; }
+  .org-team-header {
+    width: 100%; display: flex; align-items: center; gap: 8px; background: none; border: none;
+    color: var(--rail-text); padding: 9px 8px; border-radius: 6px; font-size: 13px; text-align: left;
+  }
+  .org-team-header:hover { background: var(--rail-bg-hover); }
+  .org-team-name { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .org-scope-badge {
+    font-size: 9.5px; color: var(--rail-text-dim); border: 1px solid rgba(255,255,255,0.15); border-radius: 999px;
+    padding: 1px 6px; white-space: nowrap;
+  }
+  .org-chevron { font-size: 10px; color: var(--rail-text-dim); transition: transform 0.15s; }
+  .org-agents { padding: 2px 0 6px 30px; display: flex; flex-direction: column; gap: 1px; }
+  .org-agent {
+    display: flex; align-items: center; gap: 7px; background: none; border: none; color: var(--rail-text-dim);
+    padding: 7px 8px; border-radius: 6px; font-size: 12.5px; text-align: left;
+  }
+  .org-agent:hover { background: var(--rail-bg-hover); color: #fff; }
+  .org-agent.selected { background: var(--rail-bg-active); color: #fff; box-shadow: inset 2px 0 0 var(--krds-blue); }
+  .org-empty { padding: 6px 8px 8px 30px; font-size: 12px; color: var(--rail-text-dim); }
+
+  .rail-footer { padding: 10px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 6px; }
+  .rail-action {
+    background: var(--rail-bg-hover); color: var(--rail-text); border: 1px dashed rgba(255,255,255,0.2);
+    border-radius: 6px; padding: 9px 10px; font-size: 12.5px; text-align: left;
+  }
+  .rail-action:hover { background: var(--rail-bg-active); color: #fff; }
+
+  /* ── 가운데 메인 ────────────────────────────────────── */
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--bg); }
+
+  .main-header { padding: 16px 28px; border-bottom: 1px solid var(--border); background: #fff; }
+  .main-header .empty-state { color: var(--muted); font-size: 14px; padding: 6px 0; }
+  .agent-header { display: flex; align-items: flex-start; gap: 12px; }
+  .agent-avatar {
+    width: 40px; height: 40px; border-radius: 10px; background: #e7edfb; display: flex; align-items: center;
+    justify-content: center; font-size: 20px; flex-shrink: 0;
+  }
+  .agent-header-name { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .team-tag {
+    font-size: 11px; font-weight: 500; background: #e7edfb; color: var(--krds-blue-dark); border-radius: 999px;
+    padding: 2px 9px;
+  }
+  .agent-header-scope { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+
+  .conversation { flex: 1; overflow-y: auto; padding: 20px 28px; display: flex; flex-direction: column; gap: 16px; }
+  .conversation .empty-state { margin: auto; color: var(--muted); font-size: 14px; text-align: center; }
+
+  .msg-row { display: flex; gap: 10px; max-width: 720px; }
+  .msg-row.user { align-self: flex-end; flex-direction: row-reverse; }
+  .msg-avatar {
+    width: 30px; height: 30px; border-radius: 8px; background: #e7edfb; display: flex; align-items: center;
+    justify-content: center; font-size: 15px; flex-shrink: 0; margin-top: 18px;
+  }
+  .msg-col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .msg-meta { font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .msg-meta .team-tag { font-size: 10px; padding: 1px 7px; }
+  .msg-row.user .msg-meta { justify-content: flex-end; }
+  .msg-bubble {
+    padding: 11px 14px; border-radius: 12px; font-size: 13.5px; line-height: 1.6; white-space: pre-wrap; word-break: break-word;
+  }
+  .msg-row.user .msg-bubble { background: var(--krds-blue); color: #fff; border-top-right-radius: 3px; }
+  .msg-row.agent .msg-bubble { background: #fff; border: 1px solid var(--border); border-top-left-radius: 3px; }
+  .msg-bubble.pending { color: var(--muted); font-style: italic; }
+
+  .report-card {
+    border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: #fafbfc; font-size: 12.5px;
+  }
+  .report-card-title { font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .report-card-item { padding: 6px 0; border-top: 1px dashed var(--border); }
+  .report-card-item:first-of-type { border-top: none; }
+  .score-badge { font-size: 26px; font-weight: 800; line-height: 1; }
+  .score-badge.good { color: var(--success); }
+  .score-badge.mid { color: var(--warning); }
+  .score-badge.bad { color: var(--danger); }
+  .sev-critical { color: var(--danger); font-weight: 700; }
+  .sev-warning { color: var(--warning); font-weight: 700; }
+  .doc-chip { display: inline-block; font-size: 11px; background: #eef1f5; border-radius: 999px; padding: 3px 9px; margin: 2px 5px 2px 0; }
+
+  .composer { border-top: 1px solid var(--border); background: #fff; padding: 12px 28px 16px; }
+  .suggested { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .chip-btn {
+    font-size: 12px; background: #eef1f5; color: var(--text); border: 1px solid var(--border); border-radius: 999px;
+    padding: 6px 12px;
+  }
+  .chip-btn:hover { background: #e7edfb; border-color: var(--krds-blue); }
+  .composer-row { display: flex; gap: 8px; }
+  .composer-row input {
+    flex: 1; border: 1px solid var(--border); border-radius: 8px; padding: 11px 14px; font-size: 13.5px;
+  }
+  .composer-row input:focus { outline: none; border-color: var(--krds-blue); }
+  .send-btn { background: var(--krds-blue); color: #fff; border: none; border-radius: 8px; padding: 0 20px; font-size: 13.5px; font-weight: 600; }
+  .send-btn:hover { background: var(--krds-blue-dark); }
+  .send-btn:disabled { opacity: 0.5; }
+
+  /* ── 공통 ─────────────────────────────────────────── */
+  .muted { color: var(--muted); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  /* ── 모달 ─────────────────────────────────────────── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.45); display: flex; align-items: center;
+    justify-content: center; z-index: 100;
+  }
+  .modal {
+    background: #fff; border-radius: 12px; padding: 22px 24px; width: 480px; max-width: calc(100vw - 40px);
+    max-height: calc(100vh - 60px); overflow-y: auto; box-shadow: 0 12px 40px rgba(0,0,0,0.2);
+  }
+  .modal h3 { margin: 0 0 14px; font-size: 16px; }
+  .modal label { display: block; font-size: 12.5px; color: var(--muted); margin: 10px 0 4px; }
+  .modal input[type=text], .modal select, .modal textarea {
+    width: 100%; border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: 13.5px;
+  }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  .btn { border: none; border-radius: 6px; padding: 8px 16px; font-size: 13px; }
+  .btn.primary { background: var(--krds-blue); color: #fff; }
+  .btn.primary:hover { background: var(--krds-blue-dark); }
+  .btn.secondary { background: #eef1f5; color: var(--text); }
+  .btn.danger { background: #fff; color: var(--danger); border: 1px solid #f0c9c9; }
+  .file-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0;
+    border-top: 1px solid var(--border); font-size: 12.5px;
+  }
+  .file-row:first-of-type { border-top: none; }
+  .status-ok { color: var(--success); }
+  .status-fail { color: var(--danger); }
+  .empty { color: var(--muted); font-size: 13px; padding: 10px 0; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="rail">
+    <div class="rail-header">
+      <div class="rail-logo">🍡 똑똑</div>
+      <div class="rail-tagline">공공 SI 산출물 AI 전문가 팀</div>
+    </div>
+    <div class="rail-project">
+      <select id="projectSelect"></select>
+      <button class="rail-icon-btn" onclick="openProjectModal()" title="새 프로젝트">＋</button>
+    </div>
+    <div class="rail-org" id="orgChart"></div>
+    <div class="rail-footer">
+      <button class="rail-action" onclick="openTeamModal()">＋ 팀 추가하기</button>
+      <button class="rail-action" onclick="openFileManagerModal()">📁 산출물 관리</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="main-header" id="mainHeader">
+      <div class="empty-state">왼쪽 조직도에서 팀을 펼쳐 비서를 선택해 주세요.</div>
+    </div>
+    <div class="conversation" id="conversation">
+      <div class="empty-state">비서를 선택하면 대화를 시작할 수 있습니다.</div>
+    </div>
+    <div class="composer" id="composer" style="display:none;">
+      <div class="suggested" id="suggested"></div>
+      <div class="composer-row">
+        <input type="text" id="chatInput" placeholder="메시지를 입력하세요" onkeydown="if(event.key==='Enter') sendChat();">
+        <button class="send-btn" id="sendBtn" onclick="sendChat()">보내기</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="modal-overlay" id="modalOverlay" style="display:none;" onclick="if(event.target===this) closeModal()">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<script>
+let projects = [];
+let currentProject = null;
+let teamsById = {};
+let agentsById = {};
+let selectedAgentId = null;
+
+async function api(path, options) {
+  const res = await fetch(path, options);
+  if (!res.ok) {
+    let message = res.status + ' ' + res.statusText;
+    try { const body = await res.json(); if (body.message) message = body.message; } catch (e) {}
+    throw new Error(message);
+  }
+  if (res.status === 204) return null;
+  return res.json();
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text || '';
+  return div.innerHTML;
+}
+
+/* ── 모달 ─────────────────────────────────────────── */
+function openModal(html) {
+  document.getElementById('modalContent').innerHTML = html;
+  document.getElementById('modalOverlay').style.display = 'flex';
+}
+function closeModal() {
+  document.getElementById('modalOverlay').style.display = 'none';
+}
+
+/* ── 프로젝트 ─────────────────────────────────────── */
+async function loadProjects(selectId) {
+  projects = await api('/api/projects');
+  const select = document.getElementById('projectSelect');
+  select.innerHTML = '';
+  if (projects.length === 0) {
+    select.innerHTML = '<option value="">(프로젝트 없음)</option>';
+    document.getElementById('orgChart').innerHTML = '<div class="org-empty">우측 상단 ＋로 프로젝트를 먼저 만들어 주세요.</div>';
+    return;
+  }
+  for (const p of projects) {
+    const opt = document.createElement('option');
+    opt.value = p.id;
+    opt.textContent = p.name;
+    select.appendChild(opt);
+  }
+  const targetId = selectId || projects[0].id;
+  select.value = targetId;
+  await selectProject(targetId);
+}
+document.getElementById('projectSelect').addEventListener('change', (e) => selectProject(e.target.value));
+
+async function selectProject(projectId) {
+  if (!projectId) return;
+  currentProject = await api('/api/projects/' + projectId);
+  renderOrgChart(currentProject.teams);
+  resetConversation();
+}
+
+function openProjectModal() {
+  openModal(
+    '<h3>새 프로젝트</h3>' +
+    '<label>프로젝트 이름</label><input type="text" id="modalProjectName" placeholder="예: 대국민 나이스 구축">' +
+    '<label>설명 (선택)</label><input type="text" id="modalProjectDesc">' +
+    '<div class="modal-actions">' +
+    '<button class="btn secondary" onclick="closeModal()">취소</button>' +
+    '<button class="btn primary" onclick="submitCreateProject()">만들기</button>' +
+    '</div>'
+  );
+}
+async function submitCreateProject() {
+  const name = document.getElementById('modalProjectName').value.trim();
+  const description = document.getElementById('modalProjectDesc').value.trim();
+  if (!name) { alert('프로젝트 이름을 입력해 주세요.'); return; }
+  const created = await api('/api/projects', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, description })
+  });
+  closeModal();
+  await loadProjects(created.id);
+}
+
+/* ── 조직도(팀/비서) ──────────────────────────────── */
+function renderOrgChart(teams) {
+  teamsById = {};
+  agentsById = {};
+  const container = document.getElementById('orgChart');
+  container.innerHTML = '';
+  if (teams.length === 0) {
+    container.innerHTML = '<div class="org-empty">아직 팀이 없습니다.</div>';
+    return;
+  }
+  for (const team of teams) {
+    teamsById[team.id] = team;
+    const teamEl = document.createElement('div');
+    teamEl.className = 'org-team';
+
+    const header = document.createElement('button');
+    header.className = 'org-team-header';
+    header.onclick = () => toggleTeam(team.id);
+    const scopeLabel = team.referenceScope === 'ALL_TEAMS' ? '전체 참조' : '팀 전용';
+    header.innerHTML = '<span>' + (team.icon || '📁') + '</span>'
+      + '<span class="org-team-name">' + escapeHtml(team.name) + '</span>'
+      + '<span class="org-scope-badge">' + scopeLabel + '</span>'
+      + '<span class="org-chevron" id="chevron-' + team.id + '">▸</span>';
+    teamEl.appendChild(header);
+
+    const agentsBox = document.createElement('div');
+    agentsBox.className = 'org-agents';
+    agentsBox.id = 'agents-' + team.id;
+    agentsBox.style.display = 'none';
+    if (team.agents.length === 0) {
+      agentsBox.innerHTML = '<div class="org-empty" style="padding-left:0;">소속 비서 없음</div>';
+    } else {
+      for (const agent of team.agents) {
+        agentsById[agent.id] = agent;
+        const agentBtn = document.createElement('button');
+        agentBtn.className = 'org-agent';
+        agentBtn.id = 'org-agent-' + agent.id;
+        agentBtn.innerHTML = '<span>' + (agent.icon || '🤖') + '</span><span>' + escapeHtml(agent.name) + '</span>';
+        agentBtn.onclick = () => selectAgent(agent.id, team.id);
+        agentsBox.appendChild(agentBtn);
+      }
+    }
+    teamEl.appendChild(agentsBox);
+    container.appendChild(teamEl);
+  }
+}
+
+function toggleTeam(teamId) {
+  const el = document.getElementById('agents-' + teamId);
+  const chevron = document.getElementById('chevron-' + teamId);
+  const isOpen = el.style.display !== 'none';
+  el.style.display = isOpen ? 'none' : 'flex';
+  chevron.textContent = isOpen ? '▸' : '▾';
+}
+
+function openTeamModal() {
+  if (!currentProject) { alert('먼저 프로젝트를 선택해 주세요.'); return; }
+  openModal(
+    '<h3>팀 추가하기</h3>' +
+    '<label>팀 이름</label><input type="text" id="modalTeamName" placeholder="예: 보안팀">' +
+    '<label>아이콘 (이모지 1개)</label><input type="text" id="modalTeamIcon" placeholder="🛡" maxlength="2">' +
+    '<label>설명</label><input type="text" id="modalTeamDesc">' +
+    '<label>참조 범위</label>' +
+    '<select id="modalTeamScope">' +
+    '<option value="TEAM_ONLY">이 팀 산출물만 참조</option>' +
+    '<option value="ALL_TEAMS">프로젝트 전체 산출물 참조</option>' +
+    '</select>' +
+    '<div class="modal-actions">' +
+    '<button class="btn secondary" onclick="closeModal()">취소</button>' +
+    '<button class="btn primary" onclick="submitCreateTeam()">추가</button>' +
+    '</div>'
+  );
+}
+async function submitCreateTeam() {
+  const name = document.getElementById('modalTeamName').value.trim();
+  const icon = document.getElementById('modalTeamIcon').value.trim();
+  const description = document.getElementById('modalTeamDesc').value.trim();
+  const referenceScope = document.getElementById('modalTeamScope').value;
+  if (!name) { alert('팀 이름을 입력해 주세요.'); return; }
+  await api('/api/projects/' + currentProject.id + '/teams', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, icon, description, referenceScope })
+  });
+  closeModal();
+  await selectProject(currentProject.id);
+}
+
+/* ── 대화 ─────────────────────────────────────────── */
+function resetConversation() {
+  selectedAgentId = null;
+  document.getElementById('mainHeader').innerHTML = '<div class="empty-state">왼쪽 조직도에서 팀을 펼쳐 비서를 선택해 주세요.</div>';
+  document.getElementById('conversation').innerHTML = '<div class="empty-state">비서를 선택하면 대화를 시작할 수 있습니다.</div>';
+  document.getElementById('composer').style.display = 'none';
+}
+
+async function selectAgent(agentId, teamId) {
+  const prevSelected = document.querySelector('.org-agent.selected');
+  if (prevSelected) prevSelected.classList.remove('selected');
+  const agentEl = document.getElementById('org-agent-' + agentId);
+  if (agentEl) agentEl.classList.add('selected');
+
+  selectedAgentId = agentId;
+  const agent = agentsById[agentId];
+  const team = teamsById[teamId];
+
+  const isAllTeams = team.referenceScope === 'ALL_TEAMS';
+  let deliverableCount = 0;
+  try {
+    const list = await api(isAllTeams
+      ? ('/api/projects/' + currentProject.id + '/deliverables')
+      : ('/api/teams/' + teamId + '/deliverables'));
+    deliverableCount = list.length;
+  } catch (e) { /* 무시 */ }
+
+  const scopeText = (isAllTeams ? '프로젝트 전체' : team.name) + ' 산출물 ' + deliverableCount + '종 참조'
+    + (isAllTeams ? ' (전체 팀)' : '');
+
+  document.getElementById('mainHeader').innerHTML =
+    '<div class="agent-header">'
+    + '<div class="agent-avatar">' + (agent.icon || '🤖') + '</div>'
+    + '<div>'
+    + '<div class="agent-header-name">' + escapeHtml(agent.name)
+    + '<span class="team-tag">' + (team.icon || '') + ' ' + escapeHtml(team.name) + '</span></div>'
+    + '<div class="agent-header-scope">' + escapeHtml(scopeText) + '</div>'
+    + '</div></div>';
+
+  document.getElementById('conversation').innerHTML = '<div class="empty-state">' + escapeHtml(agent.description || '') + '</div>';
+
+  const suggestedContainer = document.getElementById('suggested');
+  suggestedContainer.innerHTML = '';
+  for (const q of (agent.suggestedQuestions || [])) {
+    const chip = document.createElement('button');
+    chip.className = 'chip-btn';
+    chip.textContent = q;
+    chip.onclick = () => { document.getElementById('chatInput').value = q; sendChat(); };
+    suggestedContainer.appendChild(chip);
+  }
+  document.getElementById('composer').style.display = '';
+  document.getElementById('chatInput').focus();
+}
+
+function appendUserMessage(text) {
+  const conv = document.getElementById('conversation');
+  if (conv.querySelector('.empty-state')) conv.innerHTML = '';
+  const row = document.createElement('div');
+  row.className = 'msg-row user';
+  row.innerHTML = '<div class="msg-col"><div class="msg-bubble"></div></div>';
+  row.querySelector('.msg-bubble').textContent = text;
+  conv.appendChild(row);
+  conv.scrollTop = conv.scrollHeight;
+}
+
+function appendAgentMessage(agent, team) {
+  const conv = document.getElementById('conversation');
+  if (conv.querySelector('.empty-state')) conv.innerHTML = '';
+  const row = document.createElement('div');
+  row.className = 'msg-row agent';
+  row.innerHTML = '<div class="msg-avatar">' + (agent.icon || '🤖') + '</div>'
+    + '<div class="msg-col">'
+    + '<div class="msg-meta">' + escapeHtml(agent.name) + '<span class="team-tag">' + escapeHtml(team.name) + '</span></div>'
+    + '<div class="msg-bubble pending">답변 생성 중...</div>'
+    + '<div class="msg-card-slot"></div>'
+    + '</div>';
+  conv.appendChild(row);
+  conv.scrollTop = conv.scrollHeight;
+  return row;
+}
+
+function truncate(text, max) {
+  if (!text) return '';
+  return text.length > max ? text.slice(0, max) + '…' : text;
+}
+
+function renderSourceCard(sources) {
+  const named = (sources || []).filter(s => s.filename);
+  if (named.length === 0) return '';
+  let html = '<div class="report-card"><div class="report-card-title">📎 참고한 산출물</div>';
+  const seen = new Set();
+  for (const s of named) {
+    if (seen.has(s.filename + (s.snippet || ''))) continue;
+    seen.add(s.filename + (s.snippet || ''));
+    html += '<div class="report-card-item"><strong>' + escapeHtml(s.filename) + '</strong>';
+    if (s.snippet) html += '<div class="muted">' + escapeHtml(truncate(s.snippet, 140)) + '</div>';
+    html += '</div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function scoreClass(score) {
+  return score >= 80 ? 'good' : (score >= 50 ? 'mid' : 'bad');
+}
+
+async function renderAuditCard(team) {
+  try {
+    const url = team.referenceScope === 'ALL_TEAMS'
+      ? ('/api/projects/' + currentProject.id + '/audit')
+      : ('/api/teams/' + team.id + '/audit');
+    const report = await api(url);
+    let html = '<div class="report-card"><div class="report-card-title">🔍 감리 리포트</div>'
+      + '<div class="score-badge ' + scoreClass(report.score) + '">' + report.score + '/100</div>'
+      + '<div class="muted" style="margin:4px 0 8px;">치명 ' + report.criticalCount + '건 · 경고 ' + report.warningCount + '건'
+      + ' (요구사항 ' + report.requirementCount + '건 검증)</div>';
+    const top = report.findings.slice(0, 5);
+    for (const f of top) {
+      html += '<div class="report-card-item"><span class="' + (f.severity === 'CRITICAL' ? 'sev-critical' : 'sev-warning') + '">['
+        + f.severity + ']</span> ' + escapeHtml(f.message) + '</div>';
+    }
+    if (report.findings.length > 5) {
+      html += '<div class="report-card-item muted">…외 ' + (report.findings.length - 5) + '건 더 있음</div>';
+    }
+    html += '</div>';
+    return html;
+  } catch (e) {
+    return '';
+  }
+}
+
+async function sendChat() {
+  if (!selectedAgentId) return;
+  const agent = agentsById[selectedAgentId];
+  const team = Object.values(teamsById).find(t => t.agents.some(a => a.id === selectedAgentId));
+  const input = document.getElementById('chatInput');
+  const question = input.value.trim();
+  if (!question) return;
+  input.value = '';
+
+  appendUserMessage(question);
+  const row = appendAgentMessage(agent, team);
+  const bubble = row.querySelector('.msg-bubble');
+  const cardSlot = row.querySelector('.msg-card-slot');
+
+  document.getElementById('sendBtn').disabled = true;
+  try {
+    const result = await api('/api/agents/' + selectedAgentId + '/ask', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question })
+    });
+    bubble.textContent = result.answer;
+    bubble.classList.remove('pending');
+
+    if (agent.dataSourceStrategy === 'VALIDATION_ENGINE') {
+      cardSlot.innerHTML = await renderAuditCard(team);
+    } else {
+      cardSlot.innerHTML = renderSourceCard(result.sources);
+    }
+  } catch (e) {
+    bubble.textContent = '오류: ' + e.message;
+    bubble.classList.remove('pending');
+  } finally {
+    document.getElementById('sendBtn').disabled = false;
+    document.getElementById('conversation').scrollTop = document.getElementById('conversation').scrollHeight;
+  }
+}
+
+/* ── 산출물 관리 모달 ─────────────────────────────── */
+function openFileManagerModal() {
+  if (!currentProject) { alert('먼저 프로젝트를 선택해 주세요.'); return; }
+  const teams = currentProject.teams;
+  let teamOptions = teams.map(t => '<option value="' + t.id + '">' + (t.icon || '') + ' ' + escapeHtml(t.name) + '</option>').join('');
+  openModal(
+    '<h3>📁 산출물 관리</h3>' +
+    '<label>팀</label><select id="fmTeamSelect" onchange="fmLoadDeliverables()">' + teamOptions + '</select>' +
+    '<label>파일 업로드 (docx / xlsx / pptx)</label>' +
+    '<input type="file" id="fmFileInput" multiple>' +
+    '<div class="modal-actions" style="justify-content:flex-start; margin-top:8px;">' +
+    '<button class="btn primary" onclick="fmUploadFiles()">업로드</button>' +
+    '</div>' +
+    '<div id="fmFileList" style="margin-top:10px;"></div>' +
+    '<div class="modal-actions">' +
+    '<button class="btn secondary" onclick="closeModal()">닫기</button>' +
+    '</div>'
+  );
+  fmLoadDeliverables();
+}
+
+async function fmLoadDeliverables() {
+  const teamId = document.getElementById('fmTeamSelect').value;
+  const container = document.getElementById('fmFileList');
+  const list = await api('/api/teams/' + teamId + '/deliverables');
+  if (list.length === 0) {
+    container.innerHTML = '<div class="empty">아직 업로드된 산출물이 없습니다.</div>';
+    return;
+  }
+  container.innerHTML = '';
+  for (const d of list) {
+    const extractOk = d.extractionStatus === 'SUCCESS';
+    const idxClass = d.indexingStatus === 'INDEXED' ? 'status-ok' : (d.indexingStatus === 'FAILED' ? 'status-fail' : 'muted');
+    const idxLabel = d.indexingStatus === 'INDEXED' ? ('인덱싱 완료(청크 ' + d.chunkCount + ')')
+      : d.indexingStatus === 'FAILED' ? '인덱싱 실패' : '인덱싱 대기';
+    const row = document.createElement('div');
+    row.className = 'file-row';
+    row.innerHTML = '<span>' + escapeHtml(d.originalFilename)
+      + '<div class="muted">' + (extractOk ? '<span class="status-ok">추출 완료</span>' : '<span class="status-fail">추출 실패</span>')
+      + ' · <span class="' + idxClass + '">' + idxLabel + '</span></div></span>'
+      + '<span class="row">'
+      + '<button class="btn secondary" data-action="reindex">재인덱싱</button>'
+      + '<button class="btn danger" data-action="delete">삭제</button>'
+      + '</span>';
+    row.querySelector('[data-action=reindex]').onclick = () => fmReindex(d.id);
+    row.querySelector('[data-action=delete]').onclick = () => fmDelete(d.id);
+    container.appendChild(row);
+  }
+}
+
+async function fmUploadFiles() {
+  const teamId = document.getElementById('fmTeamSelect').value;
+  const input = document.getElementById('fmFileInput');
+  if (input.files.length === 0) return;
+  const formData = new FormData();
+  for (const file of input.files) formData.append('files', file);
+  const results = await api('/api/teams/' + teamId + '/deliverables', { method: 'POST', body: formData });
+  input.value = '';
+  const failed = results.filter(r => !r.success);
+  if (failed.length > 0) {
+    alert('일부 파일 업로드 실패:\n' + failed.map(f => f.filename + ': ' + f.errorMessage).join('\n'));
+  }
+  await fmLoadDeliverables();
+}
+
+async function fmReindex(id) {
+  await api('/api/deliverables/' + id + '/reindex', { method: 'POST' });
+  await fmLoadDeliverables();
+}
+async function fmDelete(id) {
+  await api('/api/deliverables/' + id, { method: 'DELETE' });
+  await fmLoadDeliverables();
+}
+
+loadProjects();
+</script>
+
+</body>
+</html>
