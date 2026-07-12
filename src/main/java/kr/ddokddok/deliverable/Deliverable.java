@@ -6,6 +6,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import java.util.UUID;
 import kr.ddokddok.common.BaseTimeEntity;
 import lombok.AccessLevel;
@@ -79,9 +80,15 @@ public class Deliverable extends BaseTimeEntity {
     @Column(name = "chunk_count", nullable = false)
     private int chunkCount;
 
+    @Column(name = "uploaded_by")
+    private UUID uploadedBy;
+
+    @Column(name = "indexing_started_at")
+    private Instant indexingStartedAt;
+
     public Deliverable(UUID projectId, UUID teamId, String originalFilename, FileType fileType,
                         String storedPath, long fileSizeBytes, ExtractionStatus extractionStatus,
-                        String extractionError, String extractedText) {
+                        String extractionError, String extractedText, UUID uploadedBy) {
         this.projectId = projectId;
         this.teamId = teamId;
         this.originalFilename = originalFilename;
@@ -92,6 +99,14 @@ public class Deliverable extends BaseTimeEntity {
         this.extractionError = extractionError;
         this.extractedText = extractedText;
         this.indexingStatus = IndexingStatus.PENDING;
+        this.uploadedBy = uploadedBy;
+        this.indexingStartedAt = Instant.now();
+    }
+
+    public void markIndexingPending() {
+        this.indexingStatus = IndexingStatus.PENDING;
+        this.indexingError = null;
+        this.indexingStartedAt = Instant.now();
     }
 
     public void markIndexed(int chunkCount) {

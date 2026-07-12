@@ -16,9 +16,15 @@ public record DeliverableSummaryResponse(
         Deliverable.IndexingStatus indexingStatus,
         String indexingError,
         int chunkCount,
-        Instant createdAt
+        String uploaderEmail,
+        Instant createdAt,
+        Instant indexingStartedAt
 ) {
     public static DeliverableSummaryResponse of(Deliverable deliverable) {
+        return of(deliverable, null);
+    }
+
+    public static DeliverableSummaryResponse of(Deliverable deliverable, String uploaderEmail) {
         return new DeliverableSummaryResponse(
                 deliverable.getId(),
                 deliverable.getProjectId(),
@@ -31,7 +37,9 @@ public record DeliverableSummaryResponse(
                 deliverable.getIndexingStatus(),
                 deliverable.getIndexingError(),
                 deliverable.getChunkCount(),
-                deliverable.getCreatedAt()
+                uploaderEmail,
+                deliverable.getCreatedAt(),
+                deliverable.getIndexingStartedAt()
         );
     }
 }

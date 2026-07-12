@@ -1,8 +1,10 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="_csrf" th:content="${_csrf.token}">
+<meta name="_csrf_header" th:content="${_csrf.headerName}">
 <title>똑똑</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <style>
@@ -82,6 +84,16 @@
     border-radius: 6px; padding: 9px 10px; font-size: 12.5px; text-align: left;
   }
   .rail-action:hover { background: var(--rail-bg-active); color: #fff; }
+  .rail-user {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 4px 2px;
+    font-size: 11.5px; color: var(--rail-text-dim); border-top: 1px solid rgba(255,255,255,0.08); margin-top: 4px;
+  }
+  .rail-user-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rail-user-role {
+    font-size: 9.5px; background: rgba(255,255,255,0.08); border-radius: 999px; padding: 1px 6px; white-space: nowrap;
+  }
+  .rail-logout { background: none; border: none; color: var(--rail-text-dim); font-size: 11px; text-decoration: underline; padding: 0; flex-shrink: 0; }
+  .rail-logout:hover { color: #fff; }
 
   /* ── 가운데 메인 ────────────────────────────────────── */
   .main { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--bg); }
@@ -100,8 +112,13 @@
   }
   .agent-header-scope { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
 
-  .conversation { flex: 1; overflow-y: auto; padding: 20px 28px; display: flex; flex-direction: column; gap: 16px; }
-  .conversation .empty-state { margin: auto; color: var(--muted); font-size: 14px; text-align: center; }
+  .conversation-outer { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .conversation-outer > .empty-state { margin: auto; color: var(--muted); font-size: 14px; text-align: center; }
+  /* 비서마다 별도 패널을 만들어 두고 display로만 전환한다. 이렇게 해야 다른 비서로 넘어가도
+     이전 비서의 대화 내용(및 응답 생성 중이던 요청)이 사라지지 않고 그대로 유지된다. */
+  .conv-panel { flex: 1; overflow-y: auto; padding: 20px 28px; display: none; flex-direction: column; gap: 16px; min-height: 0; }
+  .conv-panel.active { display: flex; }
+  .conv-panel .empty-state { margin: auto; color: var(--muted); font-size: 14px; text-align: center; }
 
   .msg-row { display: flex; gap: 10px; max-width: 720px; }
   .msg-row.user { align-self: flex-end; flex-direction: row-reverse; }
@@ -182,6 +199,34 @@
   .status-ok { color: var(--success); }
   .status-fail { color: var(--danger); }
   .empty { color: var(--muted); font-size: 13px; padding: 10px 0; }
+
+  /* ── 산출물 관리 화면 ──────────────────────────────── */
+  .dv-view { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .dv-header { padding: 16px 28px; border-bottom: 1px solid var(--border); background: #fff; display: flex; align-items: center; gap: 12px; }
+  .dv-header h2 { font-size: 16px; margin: 0; flex: 1; }
+  .dv-hint { padding: 8px 28px; font-size: 11.5px; color: var(--muted); background: #f6f8fa; border-bottom: 1px solid var(--border); }
+  .dv-toolbar { padding: 14px 28px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #fff; border-bottom: 1px solid var(--border); }
+  .dv-toolbar input[type=text], .dv-toolbar select {
+    border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font-size: 13px;
+  }
+  .dv-toolbar input[type=text] { min-width: 220px; }
+  .dv-spacer { flex: 1; }
+  .dv-upload { display: flex; gap: 6px; align-items: center; padding: 0 28px 14px; background: #fff; flex-wrap: wrap; }
+  .dv-upload select { border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font-size: 13px; }
+  .dv-body { flex: 1; overflow-y: auto; padding: 14px 28px 28px; }
+  .dv-table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .dv-table th { text-align: left; font-size: 11.5px; color: var(--muted); font-weight: 600; padding: 9px 12px; background: #fafbfc; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .dv-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .dv-table tr:last-child td { border-bottom: none; }
+  .dv-table tr:hover td { background: #fafbfc; }
+  .dv-fname { font-weight: 600; word-break: break-all; }
+  .dv-team-tag { font-size: 10.5px; background: #eef1f5; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+  .dv-count { font-size: 12.5px; color: var(--muted); }
+  .dv-spinner {
+    display: inline-block; width: 10px; height: 10px; border: 2px solid #d8dee8; border-top-color: var(--krds-blue);
+    border-radius: 50%; animation: dv-spin 0.7s linear infinite; margin-right: 5px; vertical-align: middle;
+  }
+  @keyframes dv-spin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
@@ -194,12 +239,14 @@
     </div>
     <div class="rail-project">
       <select id="projectSelect"></select>
+      <button class="rail-icon-btn" onclick="openEditProjectModal()" title="프로젝트 이름/설명 수정">✎</button>
       <button class="rail-icon-btn" onclick="openProjectModal()" title="새 프로젝트">＋</button>
     </div>
     <div class="rail-org" id="orgChart"></div>
     <div class="rail-footer">
       <button class="rail-action" onclick="openTeamModal()">＋ 팀 추가하기</button>
-      <button class="rail-action" onclick="openFileManagerModal()">📁 산출물 관리</button>
+      <button class="rail-action" id="dvNavBtn" onclick="openDeliverablesView()">📁 산출물 관리</button>
+      <div class="rail-user" id="railUser"></div>
     </div>
   </aside>
 
@@ -207,14 +254,45 @@
     <div class="main-header" id="mainHeader">
       <div class="empty-state">왼쪽 조직도에서 팀을 펼쳐 비서를 선택해 주세요.</div>
     </div>
-    <div class="conversation" id="conversation">
-      <div class="empty-state">비서를 선택하면 대화를 시작할 수 있습니다.</div>
+    <div class="conversation-outer" id="conversationOuter">
+      <div class="empty-state" id="conversationDefaultEmpty">비서를 선택하면 대화를 시작할 수 있습니다.</div>
     </div>
     <div class="composer" id="composer" style="display:none;">
       <div class="suggested" id="suggested"></div>
       <div class="composer-row">
         <input type="text" id="chatInput" placeholder="메시지를 입력하세요" onkeydown="if(event.key==='Enter') sendChat();">
         <button class="send-btn" id="sendBtn" onclick="sendChat()">보내기</button>
+      </div>
+    </div>
+
+    <div class="dv-view" id="dvView" style="display:none;">
+      <div class="dv-header">
+        <h2>📁 산출물 관리</h2>
+        <span class="dv-count" id="dvCount"></span>
+        <button class="btn secondary" onclick="closeDeliverablesView()">← 대화로 돌아가기</button>
+      </div>
+      <div class="dv-hint">업로드 후 검색용 색인 작업이 백그라운드에서 진행됩니다. 문서 크기에 따라 수 초~수 분 걸릴 수 있고, "인덱싱 중"인 항목은 화면이 자동으로 갱신됩니다.</div>
+      <div class="dv-toolbar">
+        <input type="text" id="dvSearch" placeholder="파일명 검색" oninput="renderDeliverablesTable()">
+        <select id="dvTeamFilter" onchange="renderDeliverablesTable()"></select>
+        <select id="dvSort" onchange="renderDeliverablesTable()">
+          <option value="date_desc">업로드일 최신순</option>
+          <option value="date_asc">업로드일 오래된순</option>
+          <option value="name_asc">파일명순</option>
+          <option value="size_desc">크기 큰 순</option>
+        </select>
+        <div class="dv-spacer"></div>
+      </div>
+      <div class="dv-upload" id="dvUploadArea"></div>
+      <div class="dv-body">
+        <table class="dv-table">
+          <thead>
+            <tr>
+              <th>파일명</th><th>소속 팀</th><th>업로더</th><th>크기</th><th>업로드일</th><th>추출</th><th>인덱싱</th><th>관리</th>
+            </tr>
+          </thead>
+          <tbody id="dvTableBody"></tbody>
+        </table>
       </div>
     </div>
   </main>
@@ -231,7 +309,15 @@ let teamsById = {};
 let agentsById = {};
 let selectedAgentId = null;
 
+const csrfToken = document.querySelector('meta[name=_csrf]').content;
+const csrfHeaderName = document.querySelector('meta[name=_csrf_header]').content;
+
 async function api(path, options) {
+  options = options || {};
+  const method = (options.method || 'GET').toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') {
+    options.headers = Object.assign({}, options.headers, { [csrfHeaderName]: csrfToken });
+  }
   const res = await fetch(path, options);
   if (!res.ok) {
     let message = res.status + ' ' + res.statusText;
@@ -240,6 +326,28 @@ async function api(path, options) {
   }
   if (res.status === 204) return null;
   return res.json();
+}
+
+let currentUser = null;
+function isAdmin() {
+  return !!currentUser && currentUser.role === 'ADMIN';
+}
+function canManageTeam(teamName) {
+  return isAdmin() || (currentUser && currentUser.department === teamName);
+}
+async function loadMe() {
+  currentUser = await api('/api/me');
+  const admin = isAdmin();
+  const roleLabel = admin ? '관리자' : ('일반 · ' + (currentUser.department || '부서없음'));
+  document.getElementById('railUser').innerHTML =
+    '<span class="rail-user-email" title="' + escapeHtml(currentUser.email) + '">' + escapeHtml(currentUser.email) + '</span>'
+    + '<span class="rail-user-role">' + escapeHtml(roleLabel) + '</span>'
+    + '<button class="rail-logout" onclick="logout()">로그아웃</button>';
+}
+
+async function logout() {
+  await fetch('/logout', { method: 'POST', headers: { [csrfHeaderName]: csrfToken } });
+  window.location.href = '/login';
 }
 
 function escapeHtml(text) {
@@ -307,6 +415,40 @@ async function submitCreateProject() {
   });
   closeModal();
   await loadProjects(created.id);
+}
+
+function openEditProjectModal() {
+  if (!currentProject) { alert('먼저 프로젝트를 선택해 주세요.'); return; }
+  openModal(
+    '<h3>프로젝트 수정</h3>' +
+    '<label>프로젝트 이름</label><input type="text" id="modalEditProjectName" value="' + escapeHtml(currentProject.name) + '">' +
+    '<label>설명 (선택)</label><input type="text" id="modalEditProjectDesc" value="' + escapeHtml(currentProject.description || '') + '">' +
+    '<div class="modal-actions" style="justify-content:space-between;">' +
+    '<button class="btn danger" onclick="deleteCurrentProject()">프로젝트 삭제</button>' +
+    '<span class="row">' +
+    '<button class="btn secondary" onclick="closeModal()">취소</button>' +
+    '<button class="btn primary" onclick="submitEditProject()">저장</button>' +
+    '</span></div>'
+  );
+}
+async function submitEditProject() {
+  const name = document.getElementById('modalEditProjectName').value.trim();
+  const description = document.getElementById('modalEditProjectDesc').value.trim();
+  if (!name) { alert('프로젝트 이름을 입력해 주세요.'); return; }
+  await api('/api/projects/' + currentProject.id, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, description })
+  });
+  closeModal();
+  await loadProjects(currentProject.id);
+}
+async function deleteCurrentProject() {
+  const name = currentProject.name;
+  const ok = confirm('"' + name + '" 프로젝트를 삭제할까요?\n\n소속된 모든 팀, 비서, 업로드된 산출물과 검색 인덱스가 함께 영구 삭제되며 복구할 수 없습니다.');
+  if (!ok) return;
+  await api('/api/projects/' + currentProject.id, { method: 'DELETE' });
+  closeModal();
+  await loadProjects();
 }
 
 /* ── 조직도(팀/비서) ──────────────────────────────── */
@@ -397,14 +539,46 @@ async function submitCreateTeam() {
 }
 
 /* ── 대화 ─────────────────────────────────────────── */
+/* 비서마다 conv-panel을 하나씩 만들어 캐시해 둔다. 다른 비서로 넘어가도 이 패널은
+   DOM에서 사라지지 않고 display:none으로만 숨겨지므로, 응답 생성 중에 비서를
+   바꿔도 그 요청은 백그라운드에서 계속 진행되고 답이 오면 해당 비서 패널에 그대로
+   반영된다(나중에 그 비서로 돌아오면 결과가 보인다). */
+let convPanels = {};
+let pendingAgents = new Set();
+
+function getOrCreateConvPanel(agentId, agent) {
+  if (convPanels[agentId]) return convPanels[agentId];
+  const panel = document.createElement('div');
+  panel.className = 'conv-panel';
+  panel.id = 'conv-' + agentId;
+  panel.innerHTML = '<div class="empty-state">' + escapeHtml(agent.description || '') + '</div>';
+  document.getElementById('conversationOuter').appendChild(panel);
+  convPanels[agentId] = panel;
+  return panel;
+}
+
+function showConvPanel(agentId) {
+  const defaultEmpty = document.getElementById('conversationDefaultEmpty');
+  if (defaultEmpty) defaultEmpty.style.display = 'none';
+  Object.values(convPanels).forEach(p => p.classList.remove('active'));
+  if (agentId && convPanels[agentId]) convPanels[agentId].classList.add('active');
+}
+
 function resetConversation() {
   selectedAgentId = null;
+  document.getElementById('dvView').style.display = 'none';
+  document.getElementById('mainHeader').style.display = '';
+  document.getElementById('conversationOuter').style.display = '';
   document.getElementById('mainHeader').innerHTML = '<div class="empty-state">왼쪽 조직도에서 팀을 펼쳐 비서를 선택해 주세요.</div>';
-  document.getElementById('conversation').innerHTML = '<div class="empty-state">비서를 선택하면 대화를 시작할 수 있습니다.</div>';
+  document.getElementById('conversationOuter').innerHTML = '<div class="empty-state" id="conversationDefaultEmpty">비서를 선택하면 대화를 시작할 수 있습니다.</div>';
+  convPanels = {};
   document.getElementById('composer').style.display = 'none';
 }
 
 async function selectAgent(agentId, teamId) {
+  document.getElementById('dvView').style.display = 'none';
+  document.getElementById('mainHeader').style.display = '';
+  document.getElementById('conversationOuter').style.display = '';
   const prevSelected = document.querySelector('.org-agent.selected');
   if (prevSelected) prevSelected.classList.remove('selected');
   const agentEl = document.getElementById('org-agent-' + agentId);
@@ -413,6 +587,12 @@ async function selectAgent(agentId, teamId) {
   selectedAgentId = agentId;
   const agent = agentsById[agentId];
   const team = teamsById[teamId];
+
+  // 산출물 개수 조회(비동기)를 기다리는 동안에도 대화 패널/전송버튼 상태는 즉시 전환한다.
+  getOrCreateConvPanel(agentId, agent);
+  showConvPanel(agentId);
+  document.getElementById('composer').style.display = '';
+  document.getElementById('sendBtn').disabled = pendingAgents.has(agentId);
 
   const isAllTeams = team.referenceScope === 'ALL_TEAMS';
   let deliverableCount = 0;
@@ -435,8 +615,6 @@ async function selectAgent(agentId, teamId) {
     + '<div class="agent-header-scope">' + escapeHtml(scopeText) + '</div>'
     + '</div></div>';
 
-  document.getElementById('conversation').innerHTML = '<div class="empty-state">' + escapeHtml(agent.description || '') + '</div>';
-
   const suggestedContainer = document.getElementById('suggested');
   suggestedContainer.innerHTML = '';
   for (const q of (agent.suggestedQuestions || [])) {
@@ -446,23 +624,24 @@ async function selectAgent(agentId, teamId) {
     chip.onclick = () => { document.getElementById('chatInput').value = q; sendChat(); };
     suggestedContainer.appendChild(chip);
   }
-  document.getElementById('composer').style.display = '';
   document.getElementById('chatInput').focus();
 }
 
-function appendUserMessage(text) {
-  const conv = document.getElementById('conversation');
+function appendUserMessage(agentId, text) {
+  const conv = convPanels[agentId];
+  if (!conv) return;
   if (conv.querySelector('.empty-state')) conv.innerHTML = '';
   const row = document.createElement('div');
   row.className = 'msg-row user';
   row.innerHTML = '<div class="msg-col"><div class="msg-bubble"></div></div>';
   row.querySelector('.msg-bubble').textContent = text;
   conv.appendChild(row);
-  conv.scrollTop = conv.scrollHeight;
+  if (conv.classList.contains('active')) conv.scrollTop = conv.scrollHeight;
 }
 
-function appendAgentMessage(agent, team) {
-  const conv = document.getElementById('conversation');
+function appendAgentMessage(agentId, agent, team) {
+  const conv = convPanels[agentId];
+  if (!conv) return null;
   if (conv.querySelector('.empty-state')) conv.innerHTML = '';
   const row = document.createElement('div');
   row.className = 'msg-row agent';
@@ -473,7 +652,7 @@ function appendAgentMessage(agent, team) {
     + '<div class="msg-card-slot"></div>'
     + '</div>';
   conv.appendChild(row);
-  conv.scrollTop = conv.scrollHeight;
+  if (conv.classList.contains('active')) conv.scrollTop = conv.scrollHeight;
   return row;
 }
 
@@ -529,21 +708,25 @@ async function renderAuditCard(team) {
 
 async function sendChat() {
   if (!selectedAgentId) return;
-  const agent = agentsById[selectedAgentId];
-  const team = Object.values(teamsById).find(t => t.agents.some(a => a.id === selectedAgentId));
+  const agentId = selectedAgentId;
+  if (pendingAgents.has(agentId)) return;
+  const agent = agentsById[agentId];
+  const team = Object.values(teamsById).find(t => t.agents.some(a => a.id === agentId));
   const input = document.getElementById('chatInput');
   const question = input.value.trim();
   if (!question) return;
   input.value = '';
 
-  appendUserMessage(question);
-  const row = appendAgentMessage(agent, team);
+  appendUserMessage(agentId, question);
+  const row = appendAgentMessage(agentId, agent, team);
   const bubble = row.querySelector('.msg-bubble');
   const cardSlot = row.querySelector('.msg-card-slot');
 
-  document.getElementById('sendBtn').disabled = true;
+  pendingAgents.add(agentId);
+  if (agentId === selectedAgentId) document.getElementById('sendBtn').disabled = true;
+
   try {
-    const result = await api('/api/agents/' + selectedAgentId + '/ask', {
+    const result = await api('/api/agents/' + agentId + '/ask', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ question })
     });
@@ -559,65 +742,155 @@ async function sendChat() {
     bubble.textContent = '오류: ' + e.message;
     bubble.classList.remove('pending');
   } finally {
-    document.getElementById('sendBtn').disabled = false;
-    document.getElementById('conversation').scrollTop = document.getElementById('conversation').scrollHeight;
+    pendingAgents.delete(agentId);
+    const conv = convPanels[agentId];
+    if (conv && conv.classList.contains('active')) {
+      conv.scrollTop = conv.scrollHeight;
+    }
+    if (agentId === selectedAgentId) {
+      document.getElementById('sendBtn').disabled = false;
+    }
   }
 }
 
-/* ── 산출물 관리 모달 ─────────────────────────────── */
-function openFileManagerModal() {
-  if (!currentProject) { alert('먼저 프로젝트를 선택해 주세요.'); return; }
-  const teams = currentProject.teams;
-  let teamOptions = teams.map(t => '<option value="' + t.id + '">' + (t.icon || '') + ' ' + escapeHtml(t.name) + '</option>').join('');
-  openModal(
-    '<h3>📁 산출물 관리</h3>' +
-    '<label>팀</label><select id="fmTeamSelect" onchange="fmLoadDeliverables()">' + teamOptions + '</select>' +
-    '<label>파일 업로드 (docx / xlsx / pptx)</label>' +
-    '<input type="file" id="fmFileInput" multiple>' +
-    '<div class="modal-actions" style="justify-content:flex-start; margin-top:8px;">' +
-    '<button class="btn primary" onclick="fmUploadFiles()">업로드</button>' +
-    '</div>' +
-    '<div id="fmFileList" style="margin-top:10px;"></div>' +
-    '<div class="modal-actions">' +
-    '<button class="btn secondary" onclick="closeModal()">닫기</button>' +
-    '</div>'
-  );
-  fmLoadDeliverables();
+/* ── 산출물 관리 화면 ─────────────────────────────── */
+let dvAll = [];
+
+function dvFormatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+function dvFormatDate(iso) {
+  const d = new Date(iso);
+  const pad = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
+    + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
 }
 
-async function fmLoadDeliverables() {
-  const teamId = document.getElementById('fmTeamSelect').value;
-  const container = document.getElementById('fmFileList');
-  const list = await api('/api/teams/' + teamId + '/deliverables');
-  if (list.length === 0) {
-    container.innerHTML = '<div class="empty">아직 업로드된 산출물이 없습니다.</div>';
+function openDeliverablesView() {
+  if (!currentProject) { alert('먼저 프로젝트를 선택해 주세요.'); return; }
+  document.getElementById('mainHeader').style.display = 'none';
+  document.getElementById('conversationOuter').style.display = 'none';
+  document.getElementById('composer').style.display = 'none';
+  document.getElementById('dvView').style.display = 'flex';
+
+  const teamOptions = currentProject.teams.map(t =>
+    '<option value="' + t.id + '">' + (t.icon || '') + ' ' + escapeHtml(t.name) + '</option>').join('');
+  document.getElementById('dvTeamFilter').innerHTML = '<option value="ALL">전체 팀</option>' + teamOptions;
+
+  const manageableTeams = currentProject.teams.filter(t => canManageTeam(t.name));
+  const uploadTeamOptions = manageableTeams.map(t =>
+    '<option value="' + t.id + '">' + (t.icon || '') + ' ' + escapeHtml(t.name) + '</option>').join('');
+  const dvUploadArea = document.getElementById('dvUploadArea');
+  if (manageableTeams.length === 0) {
+    dvUploadArea.innerHTML = '<span class="muted">소속 부서(' + escapeHtml(currentUser.department || '-') + ')와 이름이 같은 팀이 이 프로젝트에 없어서 업로드할 수 없습니다.</span>';
+  } else {
+    dvUploadArea.innerHTML =
+      '<select id="dvUploadTeam">' + uploadTeamOptions + '</select>'
+      + '<input type="file" id="dvUploadInput" multiple>'
+      + '<button class="btn primary" onclick="dvUploadFiles()">업로드</button>';
+  }
+
+  dvLoadAll();
+}
+
+function closeDeliverablesView() {
+  document.getElementById('dvView').style.display = 'none';
+  document.getElementById('mainHeader').style.display = '';
+  document.getElementById('conversationOuter').style.display = '';
+  if (selectedAgentId) document.getElementById('composer').style.display = '';
+  if (dvPollTimer) { clearTimeout(dvPollTimer); dvPollTimer = null; }
+}
+
+let dvPollTimer = null;
+async function dvLoadAll() {
+  dvAll = await api('/api/projects/' + currentProject.id + '/deliverables');
+  renderDeliverablesTable();
+
+  if (dvPollTimer) { clearTimeout(dvPollTimer); dvPollTimer = null; }
+  const hasPending = dvAll.some(d => d.indexingStatus === 'PENDING');
+  const viewOpen = document.getElementById('dvView').style.display !== 'none';
+  if (hasPending && viewOpen) {
+    dvPollTimer = setTimeout(dvLoadAll, 3000);
+  }
+}
+
+function dvElapsedLabel(createdAt) {
+  const sec = Math.max(0, Math.round((Date.now() - new Date(createdAt).getTime()) / 1000));
+  if (sec < 60) return sec + '초째';
+  return Math.floor(sec / 60) + '분 ' + (sec % 60) + '초째';
+}
+
+function renderDeliverablesTable() {
+  const search = document.getElementById('dvSearch').value.trim().toLowerCase();
+  const teamFilter = document.getElementById('dvTeamFilter').value;
+  const sort = document.getElementById('dvSort').value;
+
+  let rows = dvAll.filter(d => {
+    if (teamFilter !== 'ALL' && d.teamId !== teamFilter) return false;
+    if (search && !d.originalFilename.toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  rows = rows.slice().sort((a, b) => {
+    switch (sort) {
+      case 'date_asc': return new Date(a.createdAt) - new Date(b.createdAt);
+      case 'name_asc': return a.originalFilename.localeCompare(b.originalFilename);
+      case 'size_desc': return b.fileSizeBytes - a.fileSizeBytes;
+      default: return new Date(b.createdAt) - new Date(a.createdAt);
+    }
+  });
+
+  document.getElementById('dvCount').textContent = '전체 ' + dvAll.length + '개 중 ' + rows.length + '개 표시';
+
+  const tbody = document.getElementById('dvTableBody');
+  if (rows.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" class="empty">표시할 산출물이 없습니다.</td></tr>';
     return;
   }
-  container.innerHTML = '';
-  for (const d of list) {
-    const extractOk = d.extractionStatus === 'SUCCESS';
+  tbody.innerHTML = '';
+  for (const d of rows) {
+    const team = teamsById[d.teamId];
     const idxClass = d.indexingStatus === 'INDEXED' ? 'status-ok' : (d.indexingStatus === 'FAILED' ? 'status-fail' : 'muted');
-    const idxLabel = d.indexingStatus === 'INDEXED' ? ('인덱싱 완료(청크 ' + d.chunkCount + ')')
-      : d.indexingStatus === 'FAILED' ? '인덱싱 실패' : '인덱싱 대기';
-    const row = document.createElement('div');
-    row.className = 'file-row';
-    row.innerHTML = '<span>' + escapeHtml(d.originalFilename)
-      + '<div class="muted">' + (extractOk ? '<span class="status-ok">추출 완료</span>' : '<span class="status-fail">추출 실패</span>')
-      + ' · <span class="' + idxClass + '">' + idxLabel + '</span></div></span>'
-      + '<span class="row">'
-      + '<button class="btn secondary" data-action="reindex">재인덱싱</button>'
-      + '<button class="btn danger" data-action="delete">삭제</button>'
-      + '</span>';
-    row.querySelector('[data-action=reindex]').onclick = () => fmReindex(d.id);
-    row.querySelector('[data-action=delete]').onclick = () => fmDelete(d.id);
-    container.appendChild(row);
+    const idxLabel = d.indexingStatus === 'INDEXED' ? ('완료(청크 ' + d.chunkCount + ')')
+      : d.indexingStatus === 'FAILED' ? '실패'
+      : '<span class="dv-spinner"></span>인덱싱 중 (' + dvElapsedLabel(d.indexingStartedAt) + ')';
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td class="dv-fname">' + escapeHtml(d.originalFilename) + '</td>'
+      + '<td><span class="dv-team-tag">' + (team ? (team.icon || '') + ' ' + escapeHtml(team.name) : '-') + '</span></td>'
+      + '<td class="muted">' + escapeHtml(d.uploaderEmail || '-') + '</td>'
+      + '<td class="muted">' + dvFormatSize(d.fileSizeBytes) + '</td>'
+      + '<td class="muted">' + dvFormatDate(d.createdAt) + '</td>'
+      + '<td>' + (d.extractionStatus === 'SUCCESS' ? '<span class="status-ok">완료</span>' : '<span class="status-fail" title="' + escapeHtml(d.extractionError || '') + '">실패</span>') + '</td>'
+      + '<td><span class="' + idxClass + '" title="' + escapeHtml(d.indexingError || '') + '">' + idxLabel + '</span></td>'
+      + '<td class="row">' + (canManageTeam(team ? team.name : null)
+          ? '<button class="btn secondary" data-action="reindex">재인덱싱</button><button class="btn danger" data-action="delete">삭제</button>'
+          : '<span class="muted">관리 권한 없음</span>')
+        + '</td>';
+    const reindexBtn = tr.querySelector('[data-action=reindex]');
+    const deleteBtn = tr.querySelector('[data-action=delete]');
+    if (reindexBtn) reindexBtn.onclick = () => dvReindex(d.id);
+    if (deleteBtn) deleteBtn.onclick = () => dvDelete(d.id, d.originalFilename);
+    tbody.appendChild(tr);
   }
 }
 
-async function fmUploadFiles() {
-  const teamId = document.getElementById('fmTeamSelect').value;
-  const input = document.getElementById('fmFileInput');
-  if (input.files.length === 0) return;
+async function dvUploadFiles() {
+  const teamId = document.getElementById('dvUploadTeam').value;
+  const input = document.getElementById('dvUploadInput');
+  if (!teamId || input.files.length === 0) return;
+
+  const existingNames = new Set(
+    dvAll.filter(d => d.teamId === teamId).map(d => d.originalFilename.toLowerCase())
+  );
+  const dupes = Array.from(input.files).filter(f => existingNames.has(f.name.toLowerCase()));
+  if (dupes.length > 0) {
+    const ok = confirm('같은 이름의 파일이 이미 이 팀에 있습니다:\n' + dupes.map(f => f.name).join('\n') + '\n\n그래도 업로드할까요?');
+    if (!ok) return;
+  }
+
   const formData = new FormData();
   for (const file of input.files) formData.append('files', file);
   const results = await api('/api/teams/' + teamId + '/deliverables', { method: 'POST', body: formData });
@@ -626,18 +899,20 @@ async function fmUploadFiles() {
   if (failed.length > 0) {
     alert('일부 파일 업로드 실패:\n' + failed.map(f => f.filename + ': ' + f.errorMessage).join('\n'));
   }
-  await fmLoadDeliverables();
+  await dvLoadAll();
 }
 
-async function fmReindex(id) {
+async function dvReindex(id) {
   await api('/api/deliverables/' + id + '/reindex', { method: 'POST' });
-  await fmLoadDeliverables();
+  await dvLoadAll();
 }
-async function fmDelete(id) {
+async function dvDelete(id, filename) {
+  if (!confirm('"' + filename + '" 파일을 삭제할까요?\n삭제하면 복구할 수 없고, 검색 인덱스에서도 함께 제거됩니다.')) return;
   await api('/api/deliverables/' + id, { method: 'DELETE' });
-  await fmLoadDeliverables();
+  await dvLoadAll();
 }
 
+loadMe();
 loadProjects();
 </script>
 
