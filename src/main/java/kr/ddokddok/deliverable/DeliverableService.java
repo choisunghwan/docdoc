@@ -173,7 +173,8 @@ public class DeliverableService {
             case "pptx" -> Deliverable.FileType.PPTX;
             case "hwp" -> Deliverable.FileType.HWP;
             case "hwpx" -> Deliverable.FileType.HWPX;
-            default -> throw new UnsupportedFileTypeException("지원하지 않는 파일 형식입니다(docx/xlsx/pptx/hwp/hwpx만 지원): " + originalFilename);
+            case "pdf" -> Deliverable.FileType.PDF;
+            default -> throw new UnsupportedFileTypeException("지원하지 않는 파일 형식입니다(docx/xlsx/pptx/hwp/hwpx/pdf만 지원): " + originalFilename);
         };
     }
 
