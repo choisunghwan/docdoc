@@ -1,7 +1,6 @@
 package kr.ddokddok.deliverable;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -33,7 +32,7 @@ public class DeliverableService {
     private final DeliverableRepository deliverableRepository;
     private final TeamRepository teamRepository;
     private final UserRepository userRepository;
-    private final PoiTextExtractor textExtractor;
+    private final DocumentTextExtractor textExtractor;
     private final UploadProperties uploadProperties;
     private final IndexingService indexingService;
     private final ApplicationEventPublisher eventPublisher;
@@ -100,8 +99,8 @@ public class DeliverableService {
         String extractedText = null;
         String extractionError = null;
         Deliverable.ExtractionStatus status;
-        try (InputStream in = Files.newInputStream(storedPath)) {
-            extractedText = textExtractor.extract(fileType, in);
+        try {
+            extractedText = textExtractor.extract(fileType, storedPath);
             status = Deliverable.ExtractionStatus.SUCCESS;
         } catch (Exception e) {
             status = Deliverable.ExtractionStatus.FAILED;
@@ -172,9 +171,9 @@ public class DeliverableService {
             case "docx" -> Deliverable.FileType.DOCX;
             case "xlsx" -> Deliverable.FileType.XLSX;
             case "pptx" -> Deliverable.FileType.PPTX;
-            case "hwp", "hwpx" ->
-                    throw new UnsupportedFileTypeException("HWP/HWPX 형식은 추후 지원 예정입니다: " + originalFilename);
-            default -> throw new UnsupportedFileTypeException("지원하지 않는 파일 형식입니다(docx/xlsx/pptx만 지원): " + originalFilename);
+            case "hwp" -> Deliverable.FileType.HWP;
+            case "hwpx" -> Deliverable.FileType.HWPX;
+            default -> throw new UnsupportedFileTypeException("지원하지 않는 파일 형식입니다(docx/xlsx/pptx/hwp/hwpx만 지원): " + originalFilename);
         };
     }
 

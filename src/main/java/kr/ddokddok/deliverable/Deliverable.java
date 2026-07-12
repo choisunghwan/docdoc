@@ -25,7 +25,7 @@ import org.hibernate.annotations.UuidGenerator;
 public class Deliverable extends BaseTimeEntity {
 
     public enum FileType {
-        DOCX, XLSX, PPTX
+        DOCX, XLSX, PPTX, HWP, HWPX
     }
 
     public enum ExtractionStatus {
