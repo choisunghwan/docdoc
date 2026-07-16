@@ -76,6 +76,11 @@
   }
   .org-agent:hover { background: var(--rail-bg-hover); color: #fff; }
   .org-agent.selected { background: var(--rail-bg-active); color: #fff; box-shadow: inset 2px 0 0 var(--krds-blue); }
+  .org-agent-add {
+    display: flex; align-items: center; gap: 7px; background: none; border: 1px dashed rgba(255,255,255,0.15);
+    color: var(--rail-text-dim); padding: 6px 8px; border-radius: 6px; font-size: 12px; text-align: left; margin-top: 2px;
+  }
+  .org-agent-add:hover { background: var(--rail-bg-hover); color: #fff; border-color: rgba(255,255,255,0.3); }
   .org-empty { padding: 6px 8px 8px 30px; font-size: 12px; color: var(--rail-text-dim); }
 
   .rail-footer { padding: 10px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 6px; }
@@ -493,6 +498,11 @@ function renderOrgChart(teams) {
         agentsBox.appendChild(agentBtn);
       }
     }
+    const addAgentBtn = document.createElement('button');
+    addAgentBtn.className = 'org-agent-add';
+    addAgentBtn.innerHTML = '<span>＋</span><span>비서 추가</span>';
+    addAgentBtn.onclick = (e) => { e.stopPropagation(); openAgentModal(team.id); };
+    agentsBox.appendChild(addAgentBtn);
     teamEl.appendChild(agentsBox);
     container.appendChild(teamEl);
   }
@@ -536,6 +546,46 @@ async function submitCreateTeam() {
   });
   closeModal();
   await selectProject(currentProject.id);
+}
+
+function openAgentModal(teamId) {
+  openModal(
+    '<h3>비서 추가하기</h3>' +
+    '<label>비서 이름</label><input type="text" id="modalAgentName" placeholder="예: 계약 도우미">' +
+    '<label>아이콘 (이모지 1개)</label><input type="text" id="modalAgentIcon" placeholder="🤖" maxlength="2">' +
+    '<label>설명</label><input type="text" id="modalAgentDesc" placeholder="이 비서가 무엇을 도와주는지">' +
+    '<label>답변 방식</label>' +
+    '<select id="modalAgentStrategy">' +
+    '<option value="RAG_SEARCH">문서 검색형 (산출물 원문 근거로 답변)</option>' +
+    '<option value="SUMMARY">요약형 (산출물 전체를 요약해서 답변)</option>' +
+    '<option value="VALIDATION_ENGINE">규칙 검증형 (감리/추적성 검증 결과로 답변)</option>' +
+    '</select>' +
+    '<label>시스템 프롬프트 (선택, 비서의 말투/역할 지시)</label>' +
+    '<textarea id="modalAgentSystemPrompt" rows="3" placeholder="예: 너는 계약 조항을 검토하는 전문가야..."></textarea>' +
+    '<label>추천 질문 (선택, 한 줄에 하나씩)</label>' +
+    '<textarea id="modalAgentQuestions" rows="3" placeholder="예: 계약 해지 조건이 뭐야?"></textarea>' +
+    '<div class="modal-actions">' +
+    '<button class="btn secondary" onclick="closeModal()">취소</button>' +
+    '<button class="btn primary" onclick="submitCreateAgent(\'' + teamId + '\')">추가</button>' +
+    '</div>'
+  );
+}
+async function submitCreateAgent(teamId) {
+  const name = document.getElementById('modalAgentName').value.trim();
+  const icon = document.getElementById('modalAgentIcon').value.trim();
+  const description = document.getElementById('modalAgentDesc').value.trim();
+  const dataSourceStrategy = document.getElementById('modalAgentStrategy').value;
+  const systemPrompt = document.getElementById('modalAgentSystemPrompt').value.trim();
+  const suggestedQuestions = document.getElementById('modalAgentQuestions').value
+    .split('\n').map(q => q.trim()).filter(q => q.length > 0);
+  if (!name) { alert('비서 이름을 입력해 주세요.'); return; }
+  await api('/api/teams/' + teamId + '/agents', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, icon, description, systemPrompt, dataSourceStrategy, suggestedQuestions })
+  });
+  closeModal();
+  await selectProject(currentProject.id);
+  toggleTeam(teamId);
 }
 
 /* ── 대화 ─────────────────────────────────────────── */

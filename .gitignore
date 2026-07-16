@@ -36,6 +36,11 @@ build/
 .DS_Store
 Thumbs.db
 
+### MS Office 임시 잠금 파일 (파일을 열어두면 생김) ###
+~$*.pptx
+~$*.docx
+~$*.xlsx
+
 ### Claude Code (local-only settings, not for sharing) ###
 .claude/settings.local.json
 
